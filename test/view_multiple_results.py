@@ -85,7 +85,7 @@ def test_model(dataloader, TEST_OUT_DIR, max_new_tokens=256, num_beams=4):
     if accelerator.is_main_process:
         out_file = TEST_OUT_DIR / "results.txt"
         with open(out_file, "w", encoding="utf-8") as f:
-            for sample_i, inp, out in enumerate(zip(batches, generates)):
+            for sample_i, (inp, out) in enumerate(zip(batches, generates)):
                 # <doc-sep> is an added token, not a special token, so skip_special_tokens keeps it
                 separate_docs = [d.strip() for d in inp.split("<doc-sep>") if d.strip()]
 
