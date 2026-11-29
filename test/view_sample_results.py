@@ -84,8 +84,12 @@ def test_model(dataloader, max_new_tokens=256, num_beams=4):
 
     if accelerator.is_main_process:
         for inp, out in zip(batches, generates):
-            print(f"input: {inp}")
-            print(f"output: {out}\n")
+            separate_docs = inp.split(" <doc-sep> ")
+
+            print(f"INPUTS:")
+            for i, doc in enumerate(separate_docs, start=1):
+                print(f"input {i}: {inp}")
+            print(f"\noutput: {out}\n")
 
 test_model(test_dataloader)
 
