@@ -61,6 +61,8 @@ model, test_dataloader = accelerator.prepare(model, test_dataloader)
 def test_model(dataloader, max_new_tokens=256, num_beams=4):
     model.eval()
     base = accelerator.unwrap_model(model)  # generate() lives on the unwrapped model
+    batches = []
+    generates = []
 
     for batch in tqdm(dataloader, desc="testing", disable=not accelerator.is_local_main_process):
         with accelerator.autocast():
@@ -72,8 +74,18 @@ def test_model(dataloader, max_new_tokens=256, num_beams=4):
                 num_beams=num_beams,
             )
 
-        print(f"input: {tokenizer.decode(batch['input_ids'][0], skip_special_tokens=True, clean_up_tokenization_spaces=True)}")
-        print(f"output: {tokenizer.decode(generated[0], skip_special_tokens=True)}\n")
+        generated = accelerator.pad_across_processes(generated, dim=1, pad_index=tokenizer.pad_token_id)
+        curr_batch = accelerator.pad_across_processes(batch["input_ids"], dim=1, pad_index=tokenizer.pad_token_id)
+        generated, curr_batch = accelerator.gather_for_metrics((generated, curr_batch))
+
+        if accelerator.is_main_process:
+            generates.extend(tokenizer.batch_decode(generated, skip_special_tokens=True))
+            batches.extend(tokenizer.batch_decode(curr_batch, skip_special_tokens=True, clean_up_tokenization_spaces=True))
+
+    if accelerator.is_main_process:
+        for inp, out in zip(batches, generates):
+            print(f"input: {inp}")
+            print(f"output: {out}\n")
 
 test_model(test_dataloader)
 
