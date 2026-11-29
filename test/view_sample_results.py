@@ -84,11 +84,12 @@ def test_model(dataloader, max_new_tokens=256, num_beams=4):
 
     if accelerator.is_main_process:
         for inp, out in zip(batches, generates):
-            separate_docs = inp.split(" <doc-sep> ")
+            # <doc-sep> is an added token, not a special token, so skip_special_tokens keeps it
+            separate_docs = [d.strip() for d in inp.split("<doc-sep>") if d.strip()]
 
-            print(f"INPUTS:")
+            print("INPUTS:")
             for i, doc in enumerate(separate_docs, start=1):
-                print(f"input {i}: {inp}")
+                print(f"input {i}: {doc}")
             print(f"\noutput: {out}\n")
 
 test_model(test_dataloader)
