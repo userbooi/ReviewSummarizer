@@ -26,9 +26,7 @@ checkpoint = "allenai/PRIMERA-multinews"
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 # override with env vars on Kaggle, e.g. DATA_DIR=/kaggle/working/amasum_hf
 DATA_DIR = Path(os.environ.get("DATA_DIR", PROJECT_DIR / "datasets" / "amasum_hf"))
-if not DATA_DIR.exists():
-    RAW_DATA_PATH = PROJECT_DIR / "datasets" / "amasum"
-    save_dataset(DATA_DIR, RAW_DATA_PATH)
+NEG_FINE_TUNE = os.environ.get("NEG_FINE_TUNE", "false")
 
 ds = load_from_disk(DATA_DIR)
 # print(ds)
