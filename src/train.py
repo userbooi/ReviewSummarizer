@@ -22,11 +22,14 @@ import nltk
 # set the training seed
 set_seed(42)
 
-checkpoint = "allenai/PRIMERA-multinews"
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 # override with env vars on Kaggle, e.g. DATA_DIR=/kaggle/working/amasum_hf
 DATA_DIR = Path(os.environ.get("DATA_DIR", PROJECT_DIR / "datasets" / "amasum_hf"))
 NEG_FINE_TUNE = os.environ.get("NEG_FINE_TUNE", "false")
+MODEL_DIR = Path(os.environ.get("MODEL_DIR", PROJECT_DIR / "models" / "trained1"))
+FINAL_DIR = Path(os.environ.get("FINAL_DIR", PROJECT_DIR / "models" / "trained2"))
+
+checkpoint = "allenai/PRIMERA-multinews" if NEG_FINE_TUNE=="false" else MODEL_DIR
 
 ds = load_from_disk(DATA_DIR)
 # print(ds)
@@ -73,11 +76,21 @@ train_dataloader = DataLoader(tokenized["train"], shuffle=True, batch_size=2, co
 # per-epoch validation generates summaries, which is slow: use a fixed subset (VAL_SUBSET=0 for the full set)
 VAL_SUBSET = int(os.environ.get("VAL_SUBSET", 300))
 val_ds = tokenized["valid"]
-if 0 < VAL_SUBSET < len(val_ds):
-    val_ds = val_ds.select(range(VAL_SUBSET))
+if NEG_FINE_TUNE == "false":
+    if 0 < VAL_SUBSET < len(val_ds):
+        val_ds = val_ds.select(range(VAL_SUBSET))
+    val_splits = {"": val_ds}
+else:
+    # the mixed valid set is all negative files first, then the amasum ones (see prepare_dataset.py)
+    val_splits = {
+        "neg": val_ds.select(range(150)),
+        "amasum": val_ds.select(range(150, 300)),
+    }
 
-val_dataloader = DataLoader(val_ds, shuffle=False, batch_size=2, collate_fn=collate_function)
-test_dataloader = DataLoader(tokenized["test"], shuffle=False, batch_size=2, collate_fn=collate_function)
+val_dataloaders = {
+    name: DataLoader(split, shuffle=False, batch_size=2, collate_fn=collate_function)
+    for name, split in val_splits.items()
+}
 
 # only allow training for the last two layers head
 for param in model.parameters():
@@ -86,7 +99,7 @@ for params in model.led.decoder.layers[-2:].parameters():
     params.requires_grad = True
 
 trainable = [p for p in model.parameters() if p.requires_grad]
-optimizer = AdamW(trainable, lr=5e-5)
+optimizer = AdamW(trainable, lr=5e-5 if NEG_FINE_TUNE=="false" else 2e-5)
 
 # custom mode to stops dropout from frozen layers
 def set_train_mode(model):
@@ -100,9 +113,7 @@ model, optimizer, train_dataloader = accelerator.prepare(
     model, optimizer, train_dataloader
 )
 
-val_dataloader, test_dataloader = accelerator.prepare(
-    val_dataloader, test_dataloader
-)
+val_dataloaders = {name: accelerator.prepare(dl) for name, dl in val_dataloaders.items()}
 
 # calculate training steps
 num_epochs = 3
@@ -166,12 +177,22 @@ def postprocess(texts):
     # rougeLsum expects one sentence per line
     return ["\n".join(nltk.sent_tokenize(t.strip())) for t in texts]
 
-def evaluate_model(dataloader, max_new_tokens=256, num_beams=4):
+def evaluate_model(dataloaders, max_new_tokens=256, num_beams=4):
+    """Evaluate each named dataloader separately; metric keys are prefixed with the name (e.g. neg_rouge1)."""
+    results = {}
+    for name, dataloader in dataloaders.items():
+        metrics = evaluate_split(dataloader, name, max_new_tokens, num_beams)
+        prefix = f"{name}_" if name else ""
+        results.update({f"{prefix}{k}": v for k, v in metrics.items()})
+    return results
+
+def evaluate_split(dataloader, name, max_new_tokens, num_beams):
     model.eval()
     base = accelerator.unwrap_model(model)  # generate() lives on the unwrapped model
     losses = []
 
-    for batch in tqdm(dataloader, desc="validating", disable=not accelerator.is_local_main_process):
+    desc = f"validating {name}".strip()
+    for batch in tqdm(dataloader, desc=desc, disable=not accelerator.is_local_main_process):
         with torch.no_grad():
             # validation loss (teacher-forced)
             loss = model(**batch).loss
@@ -205,7 +226,9 @@ def evaluate_model(dataloader, max_new_tokens=256, num_beams=4):
     return results
 
 save_every = 500  # steps
-resume_from = latest_checkpoint()
+
+# TODO: change this line if resuming training
+resume_from = None
 
 # the current step - 0 if not loaded
 global_step = 0
@@ -251,14 +274,22 @@ for epoch in range(global_step // steps_per_epoch, num_epochs):
     save_checkpoint(global_step, epoch)
 
     # validate after each epoch
-    metrics = evaluate_model(val_dataloader)
+    metrics = evaluate_model(val_dataloaders)
     accelerator.print(f"epoch {epoch}: {metrics}")
 
-FINAL_DIR = Path(os.environ.get("FINAL_DIR", PROJECT_DIR / "models"))
-accelerator.wait_for_everyone()
-if accelerator.is_main_process:
-    accelerator.unwrap_model(model).save_pretrained(FINAL_DIR)
-    tokenizer.save_pretrained(FINAL_DIR)
+    # save each epoch of the negative-amasum mixed fine-tuning
+    if NEG_FINE_TUNE=="true":
+        accelerator.wait_for_everyone()
+        if accelerator.is_main_process:
+            epoch_dir = FINAL_DIR / f"epoch_{epoch}"
+            accelerator.unwrap_model(model).save_pretrained(epoch_dir)
+            tokenizer.save_pretrained(epoch_dir)
+
+if NEG_FINE_TUNE=="false":
+    accelerator.wait_for_everyone()
+    if accelerator.is_main_process:
+        accelerator.unwrap_model(model).save_pretrained(FINAL_DIR)
+        tokenizer.save_pretrained(FINAL_DIR)
 
 accelerator.wait_for_everyone()
 accelerator.end_training()
