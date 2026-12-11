@@ -22,7 +22,7 @@ import nltk
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 # override with env vars on Kaggle, e.g. DATA_DIR=/kaggle/working/amasum_hf
 DATA_DIR = Path(os.environ.get("DATA_DIR", PROJECT_DIR / "datasets" / "amasum_hf"))
-MODEL_DIR = Path(os.environ.get("MODEL_DIR", PROJECT_DIR / "models"))
+MODEL_DIR = Path(os.environ.get("MODEL_DIR", PROJECT_DIR / "models" / "trained1"))
 
 ds = load_from_disk(DATA_DIR)["test"]
 

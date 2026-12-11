@@ -13,7 +13,7 @@ from tqdm.auto import tqdm
 from accelerate import Accelerator
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
-MODEL_DIR = Path(os.environ.get("MODEL_DIR", PROJECT_DIR / "models"))
+MODEL_DIR = Path(os.environ.get("MODEL_DIR", PROJECT_DIR / "models" / "trained1"))
 
 # fp16 needs a GPU; fall back to full precision on CPU
 accelerator = Accelerator(mixed_precision="fp16" if torch.cuda.is_available() else "no")
