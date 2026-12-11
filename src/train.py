@@ -25,11 +25,11 @@ set_seed(42)
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 # override with env vars on Kaggle, e.g. DATA_DIR=/kaggle/working/amasum_hf
 DATA_DIR = Path(os.environ.get("DATA_DIR", PROJECT_DIR / "datasets" / "amasum_hf"))
-NEG_FINE_TUNE = os.environ.get("NEG_FINE_TUNE", "false")
+NEG_FINE_TUNE = os.environ.get("NEG_FINE_TUNE", "false").lower() == "true"
 MODEL_DIR = Path(os.environ.get("MODEL_DIR", PROJECT_DIR / "models" / "trained1"))
 FINAL_DIR = Path(os.environ.get("FINAL_DIR", PROJECT_DIR / "models" / "trained2"))
 
-checkpoint = "allenai/PRIMERA-multinews" if NEG_FINE_TUNE=="false" else MODEL_DIR
+checkpoint = "allenai/PRIMERA-multinews" if not NEG_FINE_TUNE else MODEL_DIR
 
 ds = load_from_disk(DATA_DIR)
 # print(ds)
@@ -76,7 +76,7 @@ train_dataloader = DataLoader(tokenized["train"], shuffle=True, batch_size=2, co
 # per-epoch validation generates summaries, which is slow: use a fixed subset (VAL_SUBSET=0 for the full set)
 VAL_SUBSET = int(os.environ.get("VAL_SUBSET", 300))
 val_ds = tokenized["valid"]
-if NEG_FINE_TUNE == "false":
+if not NEG_FINE_TUNE:
     if 0 < VAL_SUBSET < len(val_ds):
         val_ds = val_ds.select(range(VAL_SUBSET))
     val_splits = {"": val_ds}
@@ -99,7 +99,7 @@ for params in model.led.decoder.layers[-2:].parameters():
     params.requires_grad = True
 
 trainable = [p for p in model.parameters() if p.requires_grad]
-optimizer = AdamW(trainable, lr=5e-5 if NEG_FINE_TUNE=="false" else 2e-5)
+optimizer = AdamW(trainable, lr=5e-5 if not NEG_FINE_TUNE else 2e-5)
 
 # custom mode to stops dropout from frozen layers
 def set_train_mode(model):
@@ -278,14 +278,14 @@ for epoch in range(global_step // steps_per_epoch, num_epochs):
     accelerator.print(f"epoch {epoch}: {metrics}")
 
     # save each epoch of the negative-amasum mixed fine-tuning
-    if NEG_FINE_TUNE=="true":
+    if NEG_FINE_TUNE:
         accelerator.wait_for_everyone()
         if accelerator.is_main_process:
             epoch_dir = FINAL_DIR / f"epoch_{epoch}"
             accelerator.unwrap_model(model).save_pretrained(epoch_dir)
             tokenizer.save_pretrained(epoch_dir)
 
-if NEG_FINE_TUNE=="false":
+if not NEG_FINE_TUNE:
     accelerator.wait_for_everyone()
     if accelerator.is_main_process:
         accelerator.unwrap_model(model).save_pretrained(FINAL_DIR)
