@@ -16,8 +16,10 @@ PROJECT_DIR = Path(__file__).resolve().parent.parent
 # override with env vars on Kaggle, e.g. DATA_DIR=/kaggle/working/amasum_hf
 DATA_DIR = Path(os.environ.get("DATA_DIR", PROJECT_DIR / "datasets" / "amasum_hf"))
 MODEL_DIR = Path(os.environ.get("MODEL_DIR", PROJECT_DIR / "models" / "trained1"))
+NEG_DATA = os.environ.get("NEG_DATA", "false")
 
-ds = load_from_disk(DATA_DIR)["test"].select(range(100))
+ds = (load_from_disk(DATA_DIR)["test"].select(range(100)) if NEG_DATA.lower() in ["true", "yes"] else
+      load_from_disk(DATA_DIR)["test"].select([*range(50), *range(150, 201)]))
 
 # fp16 needs a GPU; fall back to full precision on CPU
 accelerator = Accelerator(mixed_precision="fp16" if torch.cuda.is_available() else "no")

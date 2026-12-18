@@ -293,3 +293,26 @@ if not NEG_FINE_TUNE:
 
 accelerator.wait_for_everyone()
 accelerator.end_training()
+
+"""
+fine-tuned on mixed:
+epoch 1:
+{
+'neg_rouge1': np.float64(38.41), 'neg_rouge2': np.float64(20.58), 'neg_rougeL': np.float64(29.66), 'neg_rougeLsum': np.float64(29.57), 'neg_val_loss': 0.9747,
+'amasum_rouge1': np.float64(21.6), 'amasum_rouge2': np.float64(4.07), 'amasum_rougeL': np.float64(15.79), 'amasum_rougeLsum': np.float64(16.39), 'amasum_val_loss': 3.0493
+}
+
+epoch 2:
+{
+'neg_rouge1': np.float64(40.72), 'neg_rouge2': np.float64(23.1), 'neg_rougeL': np.float64(31.6), 'neg_rougeLsum': np.float64(31.52), 'neg_val_loss': 0.7716,
+'amasum_rouge1': np.float64(21.31), 'amasum_rouge2': np.float64(4.08), 'amasum_rougeL': np.float64(15.93), 'amasum_rougeLsum': np.float64(16.45), 'amasum_val_loss': 3.1148
+}
+
+epoch 3:
+{
+'neg_rouge1': np.float64(41.45), 'neg_rouge2': np.float64(23.62), 'neg_rougeL': np.float64(31.91), 'neg_rougeLsum': np.float64(31.88), 'neg_val_loss': 0.7578,
+'amasum_rouge1': np.float64(21.91), 'amasum_rouge2': np.float64(4.04), 'amasum_rougeL': np.float64(15.81), 'amasum_rougeLsum': np.float64(16.37), 'amasum_val_loss': 3.2055
+}
+
+pick epoch 1 result
+"""
