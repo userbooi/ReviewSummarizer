@@ -6,3 +6,6 @@ models/
 datasets/*
 checkpoints/
 *.zipcd
+node_modules/
+frontend/dist/
+.env
