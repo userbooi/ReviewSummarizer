@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import get_settings
 from .services.summarizer import Summarizer
+from .routes.summarize import route as summarize_route
 
 settings = get_settings()
 
@@ -21,6 +22,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(prefix="/api/v1", router=summarize_route)
 
 @app.get("/health")
 def health():
