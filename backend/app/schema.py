@@ -1,6 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field
 
-class SummarizeCreate(SummarizeBase):
+class SummarizeCreate(BaseModel):
     texts: list[str]
     business_name: str
 
