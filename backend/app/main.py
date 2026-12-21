@@ -9,7 +9,7 @@ from .services.summarizer import Summarizer
 settings = get_settings()
 
 @asynccontextmanager
-def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI):
     app.state.summarizer = Summarizer(settings.summarizer_path)
     yield
 
@@ -17,7 +17,7 @@ app = FastAPI(title=settings.app_name, lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.frontend_origin],
+    allow_origins=[settings.frontend_url],
     allow_methods=["*"],
     allow_headers=["*"],
 )
