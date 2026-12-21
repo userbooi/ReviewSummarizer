@@ -10,5 +10,5 @@ class Summarizer:
         self.model = AutoModelForSeq2SeqLM.from_pretrained(self.checkpoint)
 
     def summarize(self, texts: list[str]) -> str:
-        pass
+        return "placeholder summary"
 

@@ -1,9 +1,9 @@
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, status, Depends, Request
+from fastapi import APIRouter, status, Request
 
 from .. import schemas
-from ..dependancies import summarizerDep
+from ..dependencies import summarizerDep
 
 route = APIRouter(prefix="/summarize", tags=["Summarization"])
 

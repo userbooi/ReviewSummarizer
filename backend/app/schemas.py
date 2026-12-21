@@ -27,7 +27,7 @@ class SummarizeResponse(BaseModel):
             "example": {
                 "business_name": "Super Duper Awesome Inc.",
                 "review_count": 3,
-                "summary": "The product recieves mixed reviews, with some praising its quality and packaging"
+                "summary": "The product receives mixed reviews, with some praising its quality and packaging"
                            ", while others warn about its poor customer service."
             }
         }
