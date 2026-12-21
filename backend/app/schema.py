@@ -1,8 +1,8 @@
 from pydantic import BaseModel, ConfigDict, Field
 
 class SummarizeCreate(BaseModel):
-    texts: list[str]
-    business_name: str
+    texts: list[str] = Field(min_length=1, description="list of reviews sent by client")
+    business_name: str = Field(description="name of the business for which the reviews are being summarized")
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -18,9 +18,9 @@ class SummarizeCreate(BaseModel):
     )
 
 class SummarizeResponse(BaseModel):
-    business_name: str
-    review_count: int
-    summary: str
+    business_name: str = Field(description="name of the business for which the reviews were summarized")
+    review_count: int = Field(description="number of reviews that were summarized")
+    summary: str = Field(description="the summarized review text")
 
     model_config = ConfigDict(
         json_schema_extra={
