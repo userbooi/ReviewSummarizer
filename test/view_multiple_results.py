@@ -19,7 +19,7 @@ MODEL_DIR = Path(os.environ.get("MODEL_DIR", PROJECT_DIR / "models" / "trained1"
 NEG_DATA = os.environ.get("NEG_DATA", "false")
 
 ds = (load_from_disk(DATA_DIR)["test"].select(range(100)) if NEG_DATA.lower() not in ["true", "yes"] else
-      load_from_disk(DATA_DIR)["test"].select([*range(50), *range(150, 201)]))
+      load_from_disk(DATA_DIR)["test"].select([*range(33), *range(100, 133), *range(200, 233)]))
 
 # fp16 needs a GPU; fall back to full precision on CPU
 accelerator = Accelerator(mixed_precision="fp16" if torch.cuda.is_available() else "no")
