@@ -42,9 +42,10 @@ def save_dataset(DATA_SAVE_PATH: Path, ranges: dict[str, int|None], *RAW_DATA_PA
 if __name__ == "__main__":
     PROJECT_DIR = Path(__file__).resolve().parent.parent
     RUN_TYPE = os.environ.get("RUN_TYPE", "amasum")
+    RAW_DATA_NAME = os.environ.get("RAW_DATA_NAME", "amasum")
     if RUN_TYPE == "amasum":
-        RAW_DATA_PATH = PROJECT_DIR / "datasets" / "amasum"
-        DATA_DIR = PROJECT_DIR / "datasets" / "amasum_hf"
+        RAW_DATA_PATH = PROJECT_DIR / "datasets" / RAW_DATA_NAME
+        DATA_DIR = PROJECT_DIR / "datasets" / f"{RAW_DATA_NAME}_hf"
         mix = False
     else:
         RAW_DATA_PATH = PROJECT_DIR / "datasets" / "negative_data"
