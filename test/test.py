@@ -2,8 +2,17 @@
 trained on amasum:
 metrics: {'rouge1': np.float64(23.47), 'rouge2': np.float64(5.17), 'rougeL': np.float64(17.94), 'rougeLsum': np.float64(18.66), 'test_loss': 2.8172}
 
-fine-tuned on negative inputs:
+fine-tuned on negative inputs - old:
 metrics: {'rouge1': np.float64(29.73), 'rouge2': np.float64(12.2), 'rougeL': np.float64(23.22), 'rougeLsum': np.float64(23.4), 'test_loss': 1.9464}
+
+trained on amasum_modified:
+{'rouge1': np.float64(32.55), 'rouge2': np.float64(9.48), 'rougeL': np.float64(18.94), 'rougeLsum': np.float64(27.54), 'test_loss': 2.5225}
+
+fine-tuned on negative inputs - new:
+epoch_0
+metrics: {'rouge1': np.float64(37.35), 'rouge2': np.float64(14.17), 'rougeL': np.float64(25.11), 'rougeLsum': np.float64(32.74), 'test_loss': 1.5344}
+epoch_1
+metrics: {'rouge1': np.float64(37.44), 'rouge2': np.float64(14.25), 'rougeL': np.float64(24.61), 'rougeLsum': np.float64(32.73), 'test_loss': 1.4736}
 """
 
 from datasets import load_from_disk

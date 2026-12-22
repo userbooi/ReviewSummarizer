@@ -292,6 +292,18 @@ trained on amasum_modified_hf:
 epoch 0: {'rouge1': np.float64(30.82), 'rouge2': np.float64(8.85), 'rougeL': np.float64(18.5), 'rougeLsum': np.float64(26.3), 'val_loss': 2.6441}
 epoch 1: {'rouge1': np.float64(32.43), 'rouge2': np.float64(9.33), 'rougeL': np.float64(18.91), 'rougeLsum': np.float64(27.33), 'val_loss': 2.5839}
 
+fine-tuned on mixed - new:
+{
+'mixed_rouge1': np.float64(40.17), 'mixed_rouge2': np.float64(16.38), 'mixed_rougeL': np.float64(27.72), 'mixed_rougeLsum': np.float64(36.01), 'mixed_val_loss': 0.9598, 
+'neg_rouge1': np.float64(35.36), 'neg_rouge2': np.float64(14.1), 'neg_rougeL': np.float64(24.25), 'neg_rougeLsum': np.float64(31.01), 'neg_val_loss': 1.0457, 
+'amasum_rouge1': np.float64(34.09), 'amasum_rouge2': np.float64(9.3), 'amasum_rougeL': np.float64(19.86), 'amasum_rougeLsum': np.float64(28.73), 'amasum_val_loss': 2.714
+}
+epoch 1: {
+'mixed_rouge1': np.float64(41.72), 'mixed_rouge2': np.float64(18.38), 'mixed_rougeL': np.float64(30.0), 'mixed_rougeLsum': np.float64(37.2), 'mixed_val_loss': 0.8664, 
+'neg_rouge1': np.float64(36.2), 'neg_rouge2': np.float64(15.18), 'neg_rougeL': np.float64(25.03), 'neg_rougeLsum': np.float64(31.87), 'neg_val_loss': 0.9402, 
+'amasum_rouge1': np.float64(34.02), 'amasum_rouge2': np.float64(9.28), 'amasum_rougeL': np.float64(20.12), 'amasum_rougeLsum': np.float64(28.63), 'amasum_val_loss': 2.7395
+}
+
 fine-tuned on mixed - old:
 epoch 1:
 {
