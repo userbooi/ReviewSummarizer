@@ -27,3 +27,7 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# hidden files
+hidden1.md
+hidden2.md

@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 from pprint import pprint
 import os
+from random import Random
 
 # load the data from a specific split into a HF Dataset
 def load_split(n: int|None, *split_dir: Path) -> Dataset:
@@ -10,7 +11,7 @@ def load_split(n: int|None, *split_dir: Path) -> Dataset:
 
     for i, d in enumerate(split_dir):
         take = sorted(Path(d).glob("*.json"))
-        take = take[:n] if i==1 else take
+        take = Random(42).sample(take, n) if i==1 else take
         for path in take:
             with open(path) as f:
                 prod = json.load(f)
@@ -43,18 +44,12 @@ if __name__ == "__main__":
     PROJECT_DIR = Path(__file__).resolve().parent.parent
     RUN_TYPE = os.environ.get("RUN_TYPE", "amasum")
     RAW_DATA_NAME = os.environ.get("RAW_DATA_NAME", "amasum")
-    if RUN_TYPE == "amasum":
-        RAW_DATA_PATH = PROJECT_DIR / "datasets" / RAW_DATA_NAME
-        DATA_DIR = PROJECT_DIR / "datasets" / f"{RAW_DATA_NAME}_hf"
-        mix = False
-    else:
-        RAW_DATA_PATH = PROJECT_DIR / "datasets" / "negative_data"
-        DATA_DIR = PROJECT_DIR / "datasets" / "neg_data_hf"
-        mix = True
-
+    RAW_DATA_PATH = PROJECT_DIR / "datasets" / RAW_DATA_NAME
+    DATA_DIR = PROJECT_DIR / "datasets" / f"{RAW_DATA_NAME}_hf"
+    mix = (RUN_TYPE != "amasum")
     if not DATA_DIR.exists():
         if mix:
-            save_dataset(DATA_DIR, {"train":2000, "valid":150, "test":150},
-                         RAW_DATA_PATH, PROJECT_DIR / "datasets" / "amasum")
+            save_dataset(DATA_DIR, {"train":2250, "valid":100, "test":100},
+                         RAW_DATA_PATH, PROJECT_DIR / "datasets" / "amasum_modified")
         else:
             save_dataset(DATA_DIR, {"train":None, "valid":None, "test":None}, RAW_DATA_PATH)

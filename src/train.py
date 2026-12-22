@@ -1,5 +1,4 @@
 from datasets import load_from_disk
-from prepare_dataset import save_dataset
 from pathlib import Path
 import os
 
@@ -288,7 +287,11 @@ accelerator.wait_for_everyone()
 accelerator.end_training()
 
 """
-fine-tuned on mixed:
+trained on amasum_modified_hf:
+epoch 0: {'rouge1': np.float64(30.82), 'rouge2': np.float64(8.85), 'rougeL': np.float64(18.5), 'rougeLsum': np.float64(26.3), 'val_loss': 2.6441}
+epoch 1: {'rouge1': np.float64(32.43), 'rouge2': np.float64(9.33), 'rougeL': np.float64(18.91), 'rougeLsum': np.float64(27.33), 'val_loss': 2.5839}
+
+fine-tuned on mixed - old:
 epoch 1:
 {
 'neg_rouge1': np.float64(38.41), 'neg_rouge2': np.float64(20.58), 'neg_rougeL': np.float64(29.66), 'neg_rougeLsum': np.float64(29.57), 'neg_val_loss': 0.9747,
@@ -306,6 +309,4 @@ epoch 3:
 'neg_rouge1': np.float64(41.45), 'neg_rouge2': np.float64(23.62), 'neg_rougeL': np.float64(31.91), 'neg_rougeLsum': np.float64(31.88), 'neg_val_loss': 0.7578,
 'amasum_rouge1': np.float64(21.91), 'amasum_rouge2': np.float64(4.04), 'amasum_rougeL': np.float64(15.81), 'amasum_rougeLsum': np.float64(16.37), 'amasum_val_loss': 3.2055
 }
-
-pick epoch 1 result
 """
