@@ -36,7 +36,8 @@ class Summarizer:
                 **model_inputs,
                 num_beams=4,
                 max_length=256,
-                min_length=16,
+                min_length=80,
+                no_repeat_ngram_size=3,
             )
 
         return self.tokenizer.decode(summary_ids[0], skip_special_tokens=True)
