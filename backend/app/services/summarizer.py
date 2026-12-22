@@ -29,14 +29,14 @@ class Summarizer:
 
     def summarize(self, texts: list[str]) -> str:
 
-        model_inpts = self.preprocessing(texts)
+        model_inputs = self.preprocessing(texts)
 
         with torch.no_grad():
             summary_ids = self.model.generate(
-                **model_inpts,
+                **model_inputs,
                 num_beams=4,
                 max_length=256,
-                min_length=32,
+                min_length=16,
             )
 
         return self.tokenizer.decode(summary_ids[0], skip_special_tokens=True)
