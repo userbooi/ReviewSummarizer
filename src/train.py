@@ -92,14 +92,14 @@ val_dataloaders = {
     for name, split in val_splits.items()
 }
 
-# only allow training for the last two layers head
+# only allow training for the last six layers head
 for param in model.parameters():
     param.requires_grad = False
-for params in model.led.decoder.layers[-2:].parameters():
+for params in model.led.decoder.layers[-6:].parameters():
     params.requires_grad = True
 
 trainable = [p for p in model.parameters() if p.requires_grad]
-optimizer = AdamW(trainable, lr=5e-5 if not NEG_FINE_TUNE else 2e-5)
+optimizer = AdamW(trainable, lr=4e-5 if not NEG_FINE_TUNE else 2e-5)
 
 # custom mode to stops dropout from frozen layers
 def set_train_mode(model):
@@ -107,7 +107,7 @@ def set_train_mode(model):
     # led isn't in an accelerator wrapped model
     base = accelerator.unwrap_model(model)
     base.led.encoder.eval()
-    base.led.decoder.layers[:-2].eval()
+    base.led.decoder.layers[:-6].eval()
 
 model, optimizer, train_dataloader = accelerator.prepare(
     model, optimizer, train_dataloader
@@ -116,7 +116,7 @@ model, optimizer, train_dataloader = accelerator.prepare(
 val_dataloaders = {name: accelerator.prepare(dl) for name, dl in val_dataloaders.items()}
 
 # calculate training steps
-num_epochs = 3
+num_epochs = 2
 num_training_steps = num_epochs * len(train_dataloader)
 
 lr_scheduler = get_scheduler(
@@ -277,19 +277,12 @@ for epoch in range(global_step // steps_per_epoch, num_epochs):
     metrics = evaluate_model(val_dataloaders)
     accelerator.print(f"epoch {epoch}: {metrics}")
 
-    # save each epoch of the negative-amasum mixed fine-tuning
-    if NEG_FINE_TUNE:
-        accelerator.wait_for_everyone()
-        if accelerator.is_main_process:
-            epoch_dir = FINAL_DIR / f"epoch_{epoch}"
-            accelerator.unwrap_model(model).save_pretrained(epoch_dir)
-            tokenizer.save_pretrained(epoch_dir)
-
-if not NEG_FINE_TUNE:
+    # save each epoch training
     accelerator.wait_for_everyone()
     if accelerator.is_main_process:
-        accelerator.unwrap_model(model).save_pretrained(FINAL_DIR)
-        tokenizer.save_pretrained(FINAL_DIR)
+        epoch_dir = FINAL_DIR / f"epoch_{epoch}"
+        accelerator.unwrap_model(model).save_pretrained(epoch_dir)
+        tokenizer.save_pretrained(epoch_dir)
 
 accelerator.wait_for_everyone()
 accelerator.end_training()
