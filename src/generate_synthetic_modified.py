@@ -18,9 +18,16 @@ Output (same layout as datasets/amasum_modified, read by prepare_dataset.py):
       mixed_*.json    (3000 / 100 / 100)
       neg_*.json      (2250 / 100 / 100)
 
+With --dataset positive it instead builds datasets/positive_data: overall-POSITIVE examples
+(75% restaurants, 25% products), pos_*.json (1500 / 100 / 100). Mostly 4-5 star reviews (about 30% of
+examples have no negative review at all); 2-5 pros from the most-praised aspects; 0 or 1 con, only when
+reviews actually complained about it, with a hedged lead that matches how many reviews did.
+
 Usage (from the project root):
-  python src/generate_synthetic_modified.py              # build the dataset
-  python src/generate_synthetic_modified.py --preview 4  # print 4 examples of each kind, write nothing
+  python src/generate_synthetic_modified.py                         # build neg_data_modified
+  python src/generate_synthetic_modified.py --dataset positive      # build positive_data
+  python src/generate_synthetic_modified.py --preview 4             # print 4 examples of each kind, write nothing
+  python src/generate_synthetic_modified.py --dataset positive --preview 4
 """
 
 from __future__ import annotations
@@ -47,8 +54,18 @@ from synth_gen import summary_banks as SB  # noqa: E402
 
 ROOT = SRC.parent
 AMASUM_MOD_TRAIN = ROOT / "datasets" / "amasum_modified" / "train"
-OUT_DIR = ROOT / "datasets" / "neg_data_modified"
-COUNTS = {"train": {"mixed": 3000, "neg": 2250}, "valid": {"mixed": 100, "neg": 100}, "test": {"mixed": 100, "neg": 100}}
+DATASETS = {
+    "negmixed": (ROOT / "datasets" / "neg_data_modified",
+                 {"train": {"mixed": 3000, "neg": 2250}, "valid": {"mixed": 100, "neg": 100}, "test": {"mixed": 100, "neg": 100}}),
+    "positive": (ROOT / "datasets" / "positive_data",
+                 {"train": {"pos": 1500}, "valid": {"pos": 100}, "test": {"pos": 100}}),
+}
+# quantifiers that would misstate how many reviews raised a positive summary's single complaint
+ONE_REVIEW_WRONG = re.compile(r"\b(a few|a handful|some|several|occasional|sporadic)\b", re.I)
+MANY_REVIEWS_WRONG = re.compile(r"\b(a lone (complaint|grumble|gripe|report)|a single complaint|one-off|one reviewer)\b", re.I)
+# words that make a complaint sound frequent or severe; a positive summary's single con avoids them
+INTENSE = re.compile(r"\b(constant|constantly|frequent|frequently|often|always|never|regularly|routinely|painfully|excessive|endless|frustrating|worrying|"
+                     r"chronic|persistent|terrible|awful|horrible|unsanitary|repeated|recurring)\b", re.I)
 # AmaSum examples are mixed in by prepare_dataset.py, so none are copied here
 AMASUM_TRAIN = 0
 RESTAURANT_SHARE = 0.75
@@ -141,7 +158,7 @@ class Summarizer:
         w = self.words
         values = {
             "subj": subj, "at_subj": ("at " if self.domain == "restaurant" else "with ") + subj,
-            "kind": self.kind_noun, "negs": join_np(negs, rng), "poss": join_np(poss, rng) if poss else "",
+            "kind": self.kind_noun, "negs": join_np(negs, rng) if negs else "", "poss": join_np(poss, rng) if poss else "",
             "pos1": poss[0] if poss else "",
         }
         pickers = {"people": w["people"], "person": w["person"], "experience": w["experience"], "try": w["try_"],
@@ -161,6 +178,8 @@ class Summarizer:
     def build(self, kind: str, lean: str | None, flaws: list, strengths: list) -> dict | None:
         """flaws / strengths: aspect adapters ranked by mentions (most mentioned first), all mentioned >= 1."""
         rng = self.rng
+        if kind == "pos":
+            return self._build_pos(flaws, strengths)
         if kind == "neg":
             if len(flaws) < 2:
                 return None
@@ -184,6 +203,45 @@ class Summarizer:
         cons = self._unique([a.bullet("neg") for a in cons_a])
         return {"verdict": verdict, "pros": pros, "cons": cons}
 
+    def _build_pos(self, flaws: list, strengths: list) -> dict | None:
+        rng = self.rng
+        k = min(rng.randint(3, 5), len(strengths))
+        if k < 2:
+            return None
+        pros_a = strengths[:k]
+        poss = [a.np("pos") for a in pros_a[: rng.choice([1, 2, 2, 3])]]
+        con_a = flaws[0] if flaws else None
+        if con_a is not None and con_a.count < 2 and rng.random() < 0.5:
+            con_a = None  # a complaint from a single review is left out half the time
+        con_np = self._mild_np(con_a) if con_a is not None else None
+        pros = self._unique([a.bullet("pos") for a in pros_a])
+        if con_np is None:
+            return {"verdict": self.verdict(SB.POSITIVE, [], poss), "pros": pros, "cons": []}
+        leads = SB.POS_CON_LEADS_ONE if con_a.count < 2 else SB.POS_CON_LEADS_FEW
+        lead = rng.choice(leads)
+        if lead == "" and re.match(r"(the|a|an) ", con_np):
+            lead = rng.choice([l for l in leads if l])
+        con = lead + con_np if lead else cap(con_np)
+        if rng.random() < 0.85:
+            # the verdict's quantifier must agree with how many reviews raised the complaint
+            wrong = ONE_REVIEW_WRONG if con_a.count < 2 else MANY_REVIEWS_WRONG
+            for _ in range(40):
+                verdict = self.verdict(SB.POSITIVE_WITH_CON, [con_np], poss)
+                if not wrong.search(verdict):
+                    break
+            else:
+                verdict = self.verdict(SB.POSITIVE, [], poss)
+        else:
+            verdict = self.verdict(SB.POSITIVE, [], poss)
+        return {"verdict": verdict, "pros": pros, "cons": [con]}
+
+    def _mild_np(self, aspect) -> str | None:
+        for _ in range(25):
+            np = aspect.np("neg")
+            if not INTENSE.search(np):
+                return np
+        return None
+
     @staticmethod
     def _unique(bullets: list[str]) -> list[str]:
         seen, out = set(), []
@@ -201,6 +259,7 @@ class RestAspect:
     def __init__(self, spec: dict, venue: "Restaurant"):
         self.spec, self.venue, self.key = spec, venue, spec["key"]
         self.phrases = PV.REST.get(self.key, spec)
+        self.count = 0  # number of reviews that mentioned this aspect with this polarity
 
     def _fill_summary(self, options: list[str], pol: str) -> str:
         rng = self.venue.rng
@@ -218,7 +277,10 @@ class RestAspect:
     def bullet(self, pol: str) -> str:
         rng = self.venue.rng
         text = self._fill_summary(self.phrases["pro" if pol == "pos" else "con"], pol)
-        lead = rng.choice(SB.PRO_LEADS if pol == "pos" else SB.CON_LEADS)
+        leads = SB.PRO_LEADS if pol == "pos" else SB.CON_LEADS
+        if self.count < SB.FREQUENT_MIN:
+            leads = [l for l in leads if not l.startswith(SB.FREQUENT_WORDS)]
+        lead = rng.choice(leads)
         return lead + lower_lead(text) if lead else text
 
 
@@ -234,11 +296,13 @@ class Restaurant:
             flags.add("drive_thru")
         self.flags = flags
         applicable = [a for a in RB.ASPECTS if a.get("needs", set()) <= flags]
-        weights = [3.0 if a["key"] in v["focus"] else 1.0 for a in applicable]
-        n_flaws = rng.randint(3, 5) if mode == "neg" else rng.randint(2, 4)
-        self.core_flaws = weighted_sample(applicable, weights, n_flaws, rng)
+        # a well-loved place rarely has hygiene complaints; keep its occasional gripes to everyday ones
+        flaw_pool = [a for a in applicable if a["key"] != "hygiene"] if mode == "pos" else applicable
+        weights = [3.0 if a["key"] in v["focus"] else 1.0 for a in flaw_pool]
+        n_flaws = {"neg": rng.randint(3, 5), "mixed": rng.randint(2, 4), "pos": rng.randint(1, 2)}[mode]
+        self.core_flaws = weighted_sample(flaw_pool, weights, n_flaws, rng)
         rest = [a for a in applicable if a not in self.core_flaws]
-        n_str = rng.randint(1, 2) if mode == "neg" else rng.randint(2, 4)
+        n_str = {"neg": rng.randint(1, 2), "mixed": rng.randint(2, 4), "pos": rng.randint(3, 5)}[mode]
         self.strengths = weighted_sample(rest, [3.0 if a["key"] in v["focus"] else 1.0 for a in rest], n_str, rng)
         self.other_flaws = [a for a in rest if a not in self.strengths]
         self.flaw_mentions, self.strength_mentions = Counter(), Counter()
@@ -398,6 +462,17 @@ class Restaurant:
     def plan(self) -> list[tuple[str, int, str]]:
         rng = self.rng
         n = rng.randint(6, 28)
+        if self.mode == "pos":
+            n_neg = 0 if rng.random() < 0.3 else max(1, round(n * rng.uniform(0.04, 0.18)))
+            n_mpos = round((n - n_neg) * rng.uniform(0.0, 0.35))
+            kinds = (["positive"] * (n - n_neg - n_mpos) + ["mixed_positive"] * n_mpos
+                     + [("mixed_negative" if rng.random() < 0.7 else "pure_negative") for _ in range(n_neg)])
+            rng.shuffle(kinds)
+            for _ in range(50):
+                plan = [(k, rng.choices(*STARS[k])[0], rng.choices(*LENGTHS)[0]) for k in kinds]
+                if sum(r for _, r, _ in plan) / len(plan) >= 4.0:
+                    return plan
+            return plan
         if self.mode == "neg":
             has_pos = rng.random() < 0.75
             n_pos = max(1, round(n * rng.uniform(0.06, 0.22))) if has_pos else 0
@@ -435,7 +510,13 @@ class Restaurant:
     def ranked(self, which: str) -> list[RestAspect]:
         mentions = self.flaw_mentions if which == "neg" else self.strength_mentions
         specs = {a["key"]: a for a in RB.ASPECTS}
-        return [RestAspect(specs[k], self) for k, c in mentions.most_common() if c >= 1]
+        out = []
+        for k, c in mentions.most_common():
+            if c >= 1:
+                a = RestAspect(specs[k], self)
+                a.count = c
+                out.append(a)
+        return out
 
     def subjects(self) -> list[str]:
         v = self.venue
@@ -451,6 +532,7 @@ class ProdAspect:
 
     def __init__(self, spec: dict, product: Product, rng: random.Random):
         self.spec, self.product, self.rng = spec, product, rng
+        self.count = 0
         if any(spec is g for g in PB.GENERIC_FLAWS):
             self.variants = PV.PRODUCT_FLAWS.get(spec["aspect"])
         elif any(spec is g for g in PB.GENERIC_STRENGTHS):
@@ -470,13 +552,17 @@ class ProdAspect:
         own = self.spec["pro" if pol == "pos" else "con"]
         if rng.random() < 0.45:
             return self.product.f(own)
-        frame = rng.choice(SB.PRODUCT_PRO_FRAMES if pol == "pos" else SB.PRODUCT_CON_FRAMES)
+        frames = SB.PRODUCT_PRO_FRAMES if pol == "pos" else SB.PRODUCT_CON_FRAMES
+        if self.count < SB.FREQUENT_MIN:
+            frames = [f for f in frames if not f.startswith(("Many ", "Recurring "))]
+        frame = rng.choice(frames)
         np = self.np(pol)
         return frame.replace("{Np}", cap(np)).replace("{np}", np)
 
 
 class MixedProduct(Product):
     """A Product with more strengths and a plan whose positive share varies between 30% and 70%."""
+    STRENGTH_RANGE = (2, 4)
 
     def __init__(self, seed: dict, rng: random.Random):
         super().__init__(seed, rng)
@@ -498,7 +584,7 @@ class MixedProduct(Product):
                 uniq.append(s)
                 aspects.add(s["aspect"])
         if len(uniq) >= 2:
-            self.strengths = uniq[: rng.randint(2, 4)]
+            self.strengths = uniq[: rng.randint(*self.STRENGTH_RANGE)]
 
     def plan(self) -> list[tuple[str, int, str]]:
         rng = self.rng
@@ -514,15 +600,45 @@ class MixedProduct(Product):
         return [(k, rng.choices(*stars[k])[0], rng.choices(*lengths)[0]) for k in kinds]
 
 
+class PositiveProduct(MixedProduct):
+    """A well-reviewed Product: 3-5 strengths, 1-2 things that occasionally go wrong, mostly 4-5 star reviews."""
+    STRENGTH_RANGE = (3, 5)
+
+    def __init__(self, seed: dict, rng: random.Random):
+        super().__init__(seed, rng)
+        self.core_flaws = self.core_flaws[: rng.randint(1, 2)]
+
+    def plan(self) -> list[tuple[str, int, str]]:
+        rng = self.rng
+        n = rng.randint(8, 32)
+        n_neg = 0 if rng.random() < 0.3 else max(1, round(n * rng.uniform(0.04, 0.18)))
+        kinds = ["positive"] * (n - n_neg) + [("mixed_negative" if rng.random() < 0.7 else "pure_negative")
+                                              for _ in range(n_neg)]
+        rng.shuffle(kinds)
+        stars = {"positive": ([5, 4], [0.65, 0.35]), "mixed_negative": ([3, 2], [0.6, 0.4]),
+                 "pure_negative": ([1, 2], [0.7, 0.3])}
+        lengths = (["very_short", "short", "medium", "long"], [0.12, 0.33, 0.35, 0.20])
+        for _ in range(50):
+            plan = [(k, rng.choices(*stars[k])[0], rng.choices(*lengths)[0]) for k in kinds]
+            if sum(r for _, r, _ in plan) / len(plan) >= 4.0:
+                return plan
+        return plan
+
+
 def product_example(seed: dict, mode: str, rng: random.Random):
-    prod = (MixedProduct if mode == "mixed" else Product)(seed, rng)
+    prod = {"mixed": MixedProduct, "pos": PositiveProduct}.get(mode, Product)(seed, rng)
     reviews = prod.reviews()
     for r in reviews:
         r.pop("title", None)
     flaw_specs = {f["np"]: f for f in prod.core_flaws + prod.other_flaws}
     str_specs = {s["np"]: s for s in prod.strengths}
-    flaws = [ProdAspect(flaw_specs[np], prod, rng) for np, c in prod.flaw_mentions.most_common() if c >= 1 and np in flaw_specs]
-    strengths = [ProdAspect(str_specs[np], prod, rng) for np, c in prod.strength_mentions.most_common() if c >= 1 and np in str_specs]
+    flaws, strengths = [], []
+    for mentions, specs, out in ((prod.flaw_mentions, flaw_specs, flaws), (prod.strength_mentions, str_specs, strengths)):
+        for np, c in mentions.most_common():
+            if c >= 1 and np in specs:
+                a = ProdAspect(specs[np], prod, rng)
+                a.count = c
+                out.append(a)
     noun = SINGULAR_FOR_SUMMARY.get(prod.noun, prod.noun)
     summarizer = Summarizer("product", [f"this {noun}", f"the {noun}"], noun, rng)
     meta = {"domain": "product", "product_group": prod.group, "seed_asin": prod.seed_asin}
@@ -563,11 +679,14 @@ def make_example(mode: str, domain: str, seed: dict | None, rng: random.Random) 
         mean = sum(r["rating"] for r in reviews) / len(reviews)
         if mode == "mixed" and not 2.4 <= mean <= 4.1:
             continue
-        summ = summarizer.build("neg" if mode == "neg" else "mixed", lean if mode == "mixed" else None, flaws, strengths)
+        if mode == "pos" and (mean < 4.0 or share < 0.78):
+            continue
+        summ = summarizer.build(mode, lean if mode == "mixed" else None, flaws, strengths)
         if summ is None:
             continue
-        meta.update({"overall_sentiment": "negative" if mode == "neg" else "mixed", "positive_share": round(share, 2),
-                     "mean_rating": round(mean, 2), "verdict_lean": lean if mode == "mixed" else "harsh"})
+        meta.update({"overall_sentiment": {"neg": "negative", "mixed": "mixed", "pos": "positive"}[mode],
+                     "positive_share": round(share, 2), "mean_rating": round(mean, 2),
+                     "verdict_lean": {"neg": "harsh", "mixed": lean, "pos": "positive"}[mode]})
         return {
             "website_summaries": [{
                 "verdict": combine(summ["verdict"], summ["pros"], summ["cons"]),
@@ -586,6 +705,9 @@ def validate(ex: dict, mode: str) -> None:
     if mode == "neg":
         assert len(s["pros"]) <= 1 and len(s["cons"]) >= 2, (s["pros"], s["cons"])
         assert sum(r["rating"] for r in revs) / len(revs) <= 2.9
+    elif mode == "pos":
+        assert len(s["pros"]) >= 2 and len(s["cons"]) <= 1, (s["pros"], s["cons"])
+        assert sum(r["rating"] for r in revs) / len(revs) >= 4.0
     else:
         assert len(s["pros"]) == len(s["cons"]) >= 2, (s["pros"], s["cons"])
     assert "{" not in s["verdict"] and "[" not in s["verdict"], s["verdict"]
@@ -600,13 +722,16 @@ def write(path: Path, obj: dict) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--dataset", choices=sorted(DATASETS), default="negmixed")
     ap.add_argument("--preview", type=int, default=0, help="print N examples of each kind and exit")
     args = ap.parse_args()
-    rng = random.Random(args.seed)
+    out_dir, counts_by_split = DATASETS[args.dataset]
+    modes = list(counts_by_split["train"])
+    rng = random.Random(args.seed if args.dataset == "negmixed" else args.seed + 1000)
 
     if args.preview:
         seeds = load_seeds("train", args.preview, rng)
-        for mode in ("neg", "mixed"):
+        for mode in modes:
             for i in range(args.preview):
                 domain = "product" if i == args.preview - 1 else "restaurant"
                 ex = make_example(mode, domain, seeds[i], rng)
@@ -618,11 +743,11 @@ def main() -> None:
                 print("  SUMMARY:", s["verdict"])
         return
 
-    if OUT_DIR.exists():
-        raise SystemExit(f"{OUT_DIR} already exists; delete it first to rebuild.")
+    if out_dir.exists():
+        raise SystemExit(f"{out_dir} already exists; delete it first to rebuild.")
     stats = Counter()
-    for split, counts in COUNTS.items():
-        out = OUT_DIR / split
+    for split, counts in counts_by_split.items():
+        out = out_dir / split
         out.mkdir(parents=True)
         for mode, n in counts.items():
             n_rest = round(n * RESTAURANT_SHARE)
@@ -636,10 +761,10 @@ def main() -> None:
                 write(out / f"{mode}_{split}_{i:04d}_{domain}.json", ex)
             print(f"{split}: wrote {n} {mode} examples", flush=True)
 
-    if AMASUM_TRAIN:
+    if AMASUM_TRAIN and args.dataset == "negmixed":
         amasum = sorted(AMASUM_MOD_TRAIN.glob("*.json"))
         for p in rng.sample(amasum, AMASUM_TRAIN):
-            shutil.copyfile(p, OUT_DIR / "train" / f"amasum_{p.name}")
+            shutil.copyfile(p, out_dir / "train" / f"amasum_{p.name}")
         print(f"train: copied {AMASUM_TRAIN} amasum_modified examples")
     for k, v in sorted(stats.items()):
         print("  ", k, v)

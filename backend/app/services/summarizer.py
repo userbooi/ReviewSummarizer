@@ -36,7 +36,7 @@ class Summarizer:
                 **model_inputs,
                 num_beams=4,
                 max_length=256,
-                min_length=80,
+                min_length=32,
                 no_repeat_ngram_size=3,
             )
 

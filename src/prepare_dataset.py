@@ -6,12 +6,13 @@ import os
 from random import Random
 
 # load the data from a specific split into a HF Dataset
-def load_split(n: int|None, *split_dir: Path) -> Dataset:
+def load_split(n: list[int|None], split_dir: tuple[Path]) -> Dataset:
     rows = []
 
     for i, d in enumerate(split_dir):
         take = sorted(Path(d).glob("*.json"))
-        take = Random(42).sample(take, n) if i==1 else take
+        if n[i]:
+            take = Random(42).sample(take, n[i])
         for path in take:
             with open(path) as f:
                 prod = json.load(f)
@@ -27,10 +28,9 @@ def load_split(n: int|None, *split_dir: Path) -> Dataset:
             })
     return Dataset.from_list(rows)
 
-def save_dataset(DATA_SAVE_PATH: Path, ranges: dict[str, int|None], *RAW_DATA_PATH: Path) -> None:
+def save_dataset(DATA_SAVE_PATH: Path, ranges: dict[str, list[int|None]], *RAW_DATA_PATH: tuple[Path]) -> None:
     ds = DatasetDict({
-        split: (load_split(ranges[split], RAW_DATA_PATH[0] / f"{split}") if len(RAW_DATA_PATH)==1 else
-                load_split(ranges[split], RAW_DATA_PATH[0] / f"{split}", RAW_DATA_PATH[1] / f"{split}"))
+        split: load_split(ranges[split], map(lambda x: x / split, RAW_DATA_PATH))
         for split in ["train", "valid", "test"]
     })
 
@@ -42,14 +42,30 @@ def save_dataset(DATA_SAVE_PATH: Path, ranges: dict[str, int|None], *RAW_DATA_PA
 
 if __name__ == "__main__":
     PROJECT_DIR = Path(__file__).resolve().parent.parent
-    RUN_TYPE = os.environ.get("RUN_TYPE", "amasum")
+    RUN_TYPE = os.environ.get("RUN_TYPE", "amasum").lower()
     RAW_DATA_NAME = os.environ.get("RAW_DATA_NAME", "amasum")
     RAW_DATA_PATH = PROJECT_DIR / "datasets" / RAW_DATA_NAME
     DATA_DIR = PROJECT_DIR / "datasets" / f"{RAW_DATA_NAME}_hf"
-    mix = (RUN_TYPE != "amasum")
     if not DATA_DIR.exists():
-        if mix:
-            save_dataset(DATA_DIR, {"train":2250, "valid":100, "test":100},
+        if RUN_TYPE == "neg":
+            save_dataset(DATA_DIR, 
+                         {
+                            "train":[None, 2250], 
+                            "valid":[None, 100], 
+                            "test":[None, 100]
+                         },
                          RAW_DATA_PATH, PROJECT_DIR / "datasets" / "amasum_modified")
+        elif RUN_TYPE == "final":
+            save_dataset(DATA_DIR, 
+                         {
+                            "train":[None, 2250, None], 
+                            "valid":[None, 100, None], 
+                            "test":[None, 100, None]
+                         },
+                         RAW_DATA_PATH, 
+                         PROJECT_DIR / "datasets" / "amasum_modified", 
+                         PROJECT_DIR / "datasets" / "neg_data_modified")
         else:
-            save_dataset(DATA_DIR, {"train":None, "valid":None, "test":None}, RAW_DATA_PATH)
+            save_dataset(DATA_DIR, 
+                         {"train":[None], "valid":[None], "test":[None]}, 
+                         RAW_DATA_PATH)

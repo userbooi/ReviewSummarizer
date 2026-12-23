@@ -82,9 +82,10 @@ if not NEG_FINE_TUNE:
 else:
     # the mixed valid set is all negative files first, then the amasum ones (see prepare_dataset.py)
     val_splits = {
-        "mixed": val_ds.select(range(100)),
-        "neg": val_ds.select(range(100, 200)),
-        "amasum": val_ds.select(range(200, 300)),
+        "positive": val_ds.select(range(100)),
+        "amasum": val_ds.select(range(100, 200)),
+        "mixed": val_ds.select(range(200, 300)),
+        "neg": val_ds.select(range(300, 400)),
     }
 
 val_dataloaders = {

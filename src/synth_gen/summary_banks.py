@@ -160,3 +160,71 @@ PRODUCT_PRO_FRAMES = ["{Np}", "Offers {np}", "Praised for {np}", "Delivers {np}"
 PRODUCT_CON_FRAMES = ["{Np}", "Complaints about {np}", "Struggles with {np}", "Reports of {np}",
                       "Recurring issues with {np}", "Some owners note {np}", "Criticized for {np}",
                       "Let down by {np}"]
+
+# ----------------------------------------------------------------------------- positive examples
+# Overall-positive verdicts. POSITIVE has no complaint; POSITIVE_WITH_CON names one minor complaint ({negs} is
+# a single noun phrase) that some reviews actually raised, framed as small next to the praise.
+POSITIVE = [
+    "{Subj} [earns|wins|collects] [glowing|warm|enthusiastic] [reviews|praise|feedback] for {poss}.",
+    "[A standout|A real gem|A local favorite|A crowd favorite] {kind}: {people} [rave about|keep praising|can't say enough about] {poss}.",
+    "[Easy to recommend|Highly recommended|Well worth a {try_noun}], {subj} [delivers|serves up|offers] {poss} [time after time|consistently|reliably].",
+    "{People} are [almost unanimous|nearly unanimous|overwhelmingly positive] [in praising|about] {subj}, [citing|pointing to|singling out] {poss}.",
+    "[Few|Very few] {people} [leave|walk away|come away] [disappointed|unhappy|unimpressed] {at_subj}, [thanks to|given] {poss}.",
+    "With {poss}, {subj} [sets a high bar|is hard to beat|stands out from the crowd].",
+    "{Subj} [gets the details right|nails the fundamentals|does the basics exceptionally well], with {poss} [drawing the most praise|winning the most fans|earning the warmest words].",
+    "[It is hard to find|There is barely] a [bad word|complaint|negative word] about {subj}; {people} [highlight|love|celebrate] {poss}.",
+    "[Consistently|Reliably|Dependably] [excellent|impressive|satisfying], {subj} [shines|excels|impresses] [with|through] {poss}.",
+    "[The big draw|What wins {people} over|The main attraction] {at_subj}? {Poss}.",
+    "{Subj} [lives up to|exceeds|surpasses] [its reputation|expectations|the hype], [especially|particularly|above all] [for|when it comes to] {poss}.",
+    "[A five-star|A near-perfect|An outstanding|An excellent] {experience} for [most|nearly all|the vast majority of] {people}, [built on|anchored by|driven by] {poss}.",
+    "[Praise|Compliments|Kind words] [pour in|flow freely|come thick and fast] for {subj}, [mostly|largely|chiefly] [for|about] {poss}.",
+    "For {poss}, {subj} is [an easy choice|hard to top|a safe bet|tough to beat].",
+    "{Subj} [has earned|enjoys|has built] a [loyal following|devoted fan base|stellar reputation] [on the strength of|thanks to|by delivering] {poss}.",
+    "[Top marks|High marks|Rave reviews] go to {subj} for {poss}.",
+    "[Hard to fault|Difficult to fault|Nearly flawless], {subj} [impresses with|wins praise for|is admired for] {poss}.",
+    "{People} [describe|call] {subj} [a hidden gem|a sure thing|a go-to|a favorite], [praising|crediting|applauding] {poss}.",
+    "[The verdict is|The consensus is|The feedback is] [clear|overwhelmingly positive|glowing]: {subj} [delivers|offers|is known for] {poss}.",
+    "[Expect|Count on|Look forward to] {poss} {at_subj}, which [explains|accounts for] [the glowing reviews|its loyal following|the near-universal praise].",
+    "{Subj} [rarely|seldom] [misses|disappoints|puts a foot wrong]; [most|many] {people} [mention|praise|highlight] {poss}.",
+    "[Beloved|Well loved|Widely praised|Warmly regarded] [by|among] {people}, {subj} [is celebrated for|stands out for|is known for] {poss}.",
+    "[An easy|A confident|A wholehearted] recommendation: {subj} [brings|offers|delivers] {poss}.",
+    "[Satisfied|Happy|Delighted] {people} [single out|point to|praise] {poss}, [making|which makes] {subj} [a reliable favorite|a standout|well worth a {try_noun}].",
+    "{Subj} [checks every box|ticks all the boxes|covers all the bases] for [most|nearly all] {people}, [especially|notably] {poss}.",
+    "[Quality|Consistency|Care] [shows|comes through] {at_subj}, where {people} [consistently|repeatedly|happily] [praise|mention|highlight] {poss}.",
+    "[There is plenty to love|There is a lot to like|There is much to admire] {at_subj}, [starting with|led by|beginning with] {poss}.",
+    "{Subj} [is the real deal|is a winner|is a keeper], [with|offering] {poss} [that few rivals match|to spare].",
+    "[Glowing|Enthusiastic|Overwhelmingly positive] [reviews|feedback] [paint|give] a [clear|consistent] picture of {subj}: {poss}.",
+    "{People} [keep|can't stop] [recommending|praising|talking up] {subj} [for|because of] {poss}.",
+    "[Simply put|In short|Put simply], {subj} [is excellent|is a pleasure|is a delight], [offering|with] {poss}.",
+    "[Few rivals|Not many competitors] [match|can match|come close to] {subj} [for|on] {pos1}, [a big part of why|which helps explain why] {people} [rate it so highly|recommend it so readily].",
+    "[Strong|Excellent|Superb] [across the board|in almost every respect|on nearly every front], {subj} [is praised for|wins people over with|stands out for] {poss}.",
+    "[Reliably good|Consistently pleasing|Dependably excellent]: {people} [count on|return for|rely on] {subj} for {poss}.",
+]
+
+POSITIVE_WITH_CON = [
+    "{Subj} [earns|wins] [strong|warm|near-universal] praise for {poss}; [the only|the main|the one] [real|notable] [gripe|complaint|knock] is {negs}.",
+    "[Aside from|Apart from|Other than|Save for] [a few mentions of|some grumbling about|the odd complaint about] {negs}, {subj} [gets|earns] [little but praise|almost nothing but praise|glowing reviews], [especially|notably|largely] for {poss}.",
+    "[A small|A minor|An occasional] [quibble about|complaint about|grumble about] {negs} [barely dents|hardly dims|does little to dent] the [strong|warm|enthusiastic] [praise|reception] {subj} [gets|earns] for {poss}.",
+    "{Subj} [comes highly recommended|is a clear favorite|is an easy recommendation] for {poss}, with {negs} the [only|lone|single] [sticking point|blemish|knock against it].",
+    "{People} [overwhelmingly|largely|almost universally] [praise|celebrate|love] {poss} {at_subj}; [only the occasional|just the odd] [mention of|complaint about] {negs} [tempers|interrupts|breaks up] the praise.",
+    "[Nearly flawless|Close to perfect|Excellent in most respects], {subj} [delivers|offers] {poss}, [though|but|even if] [a few|some|the odd] {people} [note|mention|point out] {negs}.",
+    "[Mostly|Overwhelmingly|Almost entirely] positive [feedback|reviews|impressions] [praise|credit] {subj} for {poss}, [with|alongside] [a minor|a lone|an occasional] [complaint|grumble|gripe] about {negs}.",
+    "{Subj} is [a favorite|a standout|well worth a {try_noun}] for {poss}, [even with|despite] [the occasional|some] [mention of|grumbling about] {negs}.",
+    "[The only|The lone|The single] [blemish on|knock against] [an otherwise|a largely|a mostly] [excellent|stellar|glowing] [record|reputation|showing] {at_subj}? {Negs}. [Otherwise|Beyond that|Apart from that], {people} [praise|love|rave about] {poss}.",
+    "[Expect|Count on|Look forward to] {poss} {at_subj}; [just|only] [be aware of the odd complaint about|note the occasional mention of|keep in mind some grumbling about|know that a few {people} mention|watch for the odd report of|be ready for the occasional bout of] {negs}.",
+    "{Subj} [does nearly everything well|gets almost everything right|rarely disappoints], [from|including] {poss}; the [one|only] [reservation|caveat|knock] [some|a few] {people} [raise|mention] is {negs}.",
+    "[Strong|Glowing|Warm] reviews [highlight|celebrate|single out] {poss} {at_subj}, [tempered only slightly by|with only a minor caveat about|marred only slightly by|with little to criticize beyond|with just a small asterisk for] {negs}.",
+    "{Subj} [shines with|wins people over with|stands out for] {poss}; the [only|one] [minor|small] [caveat|gripe] is {negs}.",
+    "[Well worth a {try_noun}|Highly recommended|A safe bet] for {poss}, [as long as|provided] you [can overlook|don't mind] [an occasional complaint about|a few mentions of|the odd grumble about] {negs}.",
+    "[Praise|Enthusiasm|Goodwill] [far outweighs|easily outweighs|dwarfs] [criticism|complaint|grumbling] {at_subj}: {people} [love|value|single out] {poss}, [while|and only] [a few|a handful] [mention|point to|flag] {negs}.",
+    "[Very good|Excellent|Thoroughly enjoyable] [overall|on the whole|by most accounts], {subj} [offers|delivers] {poss}; [a minor|a small|an occasional] [drawback|complaint|issue] [is|involves] {negs}.",
+]
+
+# Hedged lead-ins for the single con of a positive summary, by how many reviews raised it.
+POS_CON_LEADS_ONE = ["A single complaint about ", "One reviewer's gripe about ", "An isolated complaint about ",
+                     "A lone report of ", "One mention of ", "A one-off complaint about "]
+POS_CON_LEADS_FEW = ["", "", "A few complaints about ", "Occasional grumbles about ", "The odd complaint about ",
+                     "Minor gripes about ", "A handful of reports of ", "Some mentions of ", "Sporadic complaints about "]
+# Leads that claim frequency, only used when the aspect was mentioned in at least this many reviews.
+FREQUENT_WORDS = ("Many ", "Frequent ", "Repeated ", "Several ")
+FREQUENT_MIN = 3
