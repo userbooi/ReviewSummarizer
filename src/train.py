@@ -294,6 +294,23 @@ epoch 0: {'rouge1': np.float64(30.82), 'rouge2': np.float64(8.85), 'rougeL': np.
 epoch 1: {'rouge1': np.float64(32.43), 'rouge2': np.float64(9.33), 'rougeL': np.float64(18.91), 'rougeLsum': np.float64(27.33), 'val_loss': 2.5839}
 
 fine-tuned on mixed - new:
+epoch 0: 
+{
+'positive_rouge1': np.float64(40.71), 'positive_rouge2': np.float64(17.75), 'positive_rougeL': np.float64(28.55), 'positive_rougeLsum': np.float64(36.12), 'positive_val_loss': 1.0461, 
+'amasum_rouge1': np.float64(31.51), 'amasum_rouge2': np.float64(8.54), 'amasum_rougeL': np.float64(18.84), 'amasum_rougeLsum': np.float64(26.93), 'amasum_val_loss': 2.7219, 
+'mixed_rouge1': np.float64(40.6), 'mixed_rouge2': np.float64(17.76), 'mixed_rougeL': np.float64(29.19), 'mixed_rougeLsum': np.float64(36.55), 'mixed_val_loss': 0.9595, 
+'neg_rouge1': np.float64(35.88), 'neg_rouge2': np.float64(15.26), 'neg_rougeL': np.float64(25.05), 'neg_rougeLsum': np.float64(31.63), 'neg_val_loss': 1.0431
+}
+
+epoch 1: 
+{
+'positive_rouge1': np.float64(43.56), 'positive_rouge2': np.float64(19.86), 'positive_rougeL': np.float64(30.34), 'positive_rougeLsum': np.float64(38.07), 'positive_val_loss': 0.9282, 
+'amasum_rouge1': np.float64(32.17), 'amasum_rouge2': np.float64(8.95), 'amasum_rougeL': np.float64(19.2), 'amasum_rougeLsum': np.float64(27.49), 'amasum_val_loss': 2.7444, 
+'mixed_rouge1': np.float64(41.25), 'mixed_rouge2': np.float64(18.89), 'mixed_rougeL': np.float64(29.79), 'mixed_rougeLsum': np.float64(36.79), 'mixed_val_loss': 0.8494, 
+'neg_rouge1': np.float64(36.76), 'neg_rouge2': np.float64(15.35), 'neg_rougeL': np.float64(25.55), 'neg_rougeLsum': np.float64(31.67), 'neg_val_loss': 0.9333
+}
+
+fine-tuned on mixed - old:
 {
 'mixed_rouge1': np.float64(40.17), 'mixed_rouge2': np.float64(16.38), 'mixed_rougeL': np.float64(27.72), 'mixed_rougeLsum': np.float64(36.01), 'mixed_val_loss': 0.9598, 
 'neg_rouge1': np.float64(35.36), 'neg_rouge2': np.float64(14.1), 'neg_rougeL': np.float64(24.25), 'neg_rougeLsum': np.float64(31.01), 'neg_val_loss': 1.0457, 
