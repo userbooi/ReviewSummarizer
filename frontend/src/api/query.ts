@@ -1,5 +1,5 @@
-import { queryOptions } from "@tanstack/react-query"
-import { api } from "./client"
+// import { queryOptions } from "@tanstack/react-query"
+// import { api } from "./client"
 
 // would need if there were more endpoints, for example
 // export const businessQueries = {

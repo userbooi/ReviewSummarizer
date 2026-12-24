@@ -1,1 +1,14 @@
 @import "tailwindcss";
+
+@theme {
+  --color-cream: #fdf6e3;
+  --color-cream-dark: #f6ead0;
+  --color-gold: #b8860b;
+  --color-gold-dark: #8a6508;
+  --color-ink: #3b2f1e;
+  --font-display: "Georgia", "Times New Roman", serif;
+}
+
+body {
+  @apply bg-cream text-ink antialiased;
+}

@@ -1,7 +1,7 @@
 // contains the response and request types - mirroring schema
 export interface SummaryCreate {
     texts: string[];
-    businessName: string;
+    business_name: string;
 }
 
 export interface Summary {
