@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type SubmitEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { SummaryCreate } from "../types/api";
@@ -7,11 +7,11 @@ import InputField from "../components/InputField";
 
 // the model ignores business_name, so any name works
 const BUSINESS_NAMES = [
-  "The Golden Spoon",
+  "The Golden Porcelain",
   "Maple & Crumb",
-  "Harbor Street Café",
-  "Sunny Side Diner",
-  "Copper Kettle Co.",
+  "Street Café",
+  "Sunny Side Up",
+  "Copper Wire Co.",
 ];
 
 interface Review {
@@ -36,7 +36,7 @@ export default function MainPage() {
 
   const removeReview = (id: number) => setReviews((rs) => rs.filter((r) => r.id !== id));
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (filled.length === 0) return;
     summarize.mutate({
