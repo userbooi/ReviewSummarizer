@@ -6,7 +6,8 @@ from pathlib import Path
 
 class Summarizer:
 
-    def __init__(self, summarizer_path: Path):
+    def __init__(self, summarizer_path: Path | str):
+        # a local model folder or a Hugging Face Hub repo id; from_pretrained accepts both
         self.checkpoint = summarizer_path
     
         self.tokenizer = AutoTokenizer.from_pretrained(self.checkpoint)

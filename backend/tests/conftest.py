@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 from transformers import AutoTokenizer
@@ -35,7 +37,8 @@ def fake_summarizer(client):
 @pytest.fixture(scope="session")
 def model_path():
     path = get_settings().summarizer_path
-    if not (path / "tokenizer.json").exists():
+    # a Hub repo id (str) downloads on first use, so only local folders are checked
+    if isinstance(path, Path) and not (path / "tokenizer.json").exists():
         pytest.skip(f"no trained model at {path}")
     return path
 

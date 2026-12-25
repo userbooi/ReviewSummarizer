@@ -8,7 +8,7 @@ metrics: {'rouge1': np.float64(29.73), 'rouge2': np.float64(12.2), 'rougeL': np.
 trained on amasum_modified:
 {'rouge1': np.float64(32.55), 'rouge2': np.float64(9.48), 'rougeL': np.float64(18.94), 'rougeLsum': np.float64(27.54), 'test_loss': 2.5225}
 
-fine-tuned on mixed inputs:
+fine-tuned on mixed inputs - positive, negative, mixed, amasum:
 metrics: {'rouge1': np.float64(38.05), 'rouge2': np.float64(15.57), 'rougeL': np.float64(26.13), 'rougeLsum': np.float64(33.47), 'test_loss': 1.3422}
 
 fine-tuned on negative inputs - old:
