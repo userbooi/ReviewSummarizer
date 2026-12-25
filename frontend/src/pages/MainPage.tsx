@@ -1,9 +1,10 @@
-import { useState, type SubmitEvent } from "react";
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { SummaryCreate } from "../types/api";
 import AddButton from "../components/AddButton";
 import InputField from "../components/InputField";
+import VerdictArt from "../components/VerdictArt";
 
 // the model ignores business_name, so any name works
 const BUSINESS_NAMES = [
@@ -14,12 +15,18 @@ const BUSINESS_NAMES = [
   "Copper Wire Co.",
 ];
 
+const HEADING = "text-2xl leading-[1.25] font-semibold tracking-[-0.015em]";
+
+const CONTAINER = "mx-auto max-w-[1240px] px-[clamp(16px,3vw,40px)]";
+
 interface Review {
   id: number;
   text: string;
 }
 
 let nextId = 0;
+const countLabel = (n: number) => `${n} review${n === 1 ? "" : "s"}`;
+
 const newReview = (): Review => ({ id: nextId++, text: "" });
 
 export default function MainPage() {
@@ -28,6 +35,15 @@ export default function MainPage() {
   const summarize = useMutation({
     mutationFn: (data: SummaryCreate) => api.getSummary(data),
   });
+
+  // bring the summary panel into view when loading starts, and again when the summary or error
+  // appears; on wide screens it is already beside the reviews, so nothing moves
+  const panelRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (summarize.status === "idle") return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    panelRef.current?.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+  }, [summarize.status]);
 
   const filled = reviews.map((r) => r.text.trim()).filter(Boolean);
 
@@ -46,71 +62,98 @@ export default function MainPage() {
   };
 
   return (
-    <main className="mx-auto max-w-3xl px-5 py-14">
-      <header className="mb-10 rounded-3xl border-2 border-gold bg-cream-dark/60 px-8 py-10 text-center shadow-sm">
-        <h1 className="font-display text-5xl font-bold tracking-tight text-ink">
-          Distill<span className="text-gold">.</span>
-        </h1>
-        <p className="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-ink/70">
-          Drop in a pile of customer reviews and get back one clear summary: what people
-          love, what they complain about, and the overall verdict.
-        </p>
+    <main>
+      {/* full-bleed band flush with the top; its content lines up with the cards below */}
+      <header className="border-b-2 border-lime bg-petrol">
+        <div className={`${CONTAINER} flex flex-col gap-3 py-5 md:flex-row md:items-center md:gap-10`}>
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-[clamp(46px,7.5vw,92px)] leading-none tracking-[-0.02em] text-white">
+              Verdikt<span className="text-lime">.</span>
+            </h1>
+            <p className="mt-2.5 max-w-[480px] text-sm leading-normal text-[#d3e2e5]">
+              Tired of reading through reviews? Drop in a bunch and the model will get right to summarizing. All
+              that is left for you to do is read the result.
+            </p>
+          </div>
+          <VerdictArt className="h-auto w-60 shrink-0 md:w-[48%]" />
+        </div>
       </header>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {reviews.map((r, i) => (
-          <InputField
-            key={r.id}
-            index={i}
-            value={r.text}
-            onChange={(text) => updateReview(r.id, text)}
-            onRemove={reviews.length > 1 ? () => removeReview(r.id) : undefined}
-          />
-        ))}
+      <form
+        onSubmit={handleSubmit}
+        className={`${CONTAINER} grid items-start gap-x-8 gap-y-10 py-10 lg:grid-cols-[minmax(0,1fr)_380px]`}
+      >
+        <section aria-label="Reviews" className="min-w-0 space-y-4">
+          <h2 className={HEADING}>Your reviews</h2>
 
-        <AddButton onClick={() => setReviews((rs) => [...rs, newReview()])} />
+          {reviews.map((r, i) => (
+            <InputField
+              key={r.id}
+              index={i}
+              value={r.text}
+              onChange={(text) => updateReview(r.id, text)}
+              onRemove={reviews.length > 1 ? () => removeReview(r.id) : undefined}
+            />
+          ))}
 
-        <div className="flex items-center justify-between gap-4 pt-4">
-          <p className="text-sm text-ink/60">
-            {filled.length} review{filled.length === 1 ? "" : "s"} ready
-          </p>
-          <button
-            type="submit"
-            disabled={filled.length === 0 || summarize.isPending}
-            className="rounded-2xl border-2 border-gold-dark bg-gold px-8 py-3 font-semibold text-white shadow-md transition hover:bg-gold-dark active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {summarize.isPending ? "Summarizing…" : "Summarize reviews"}
-          </button>
-        </div>
+          <AddButton onClick={() => setReviews((rs) => [...rs, newReview()])} />
+        </section>
+
+        {/* stays in view beside a long list of reviews; a long summary scrolls inside it */}
+        <section
+          ref={panelRef}
+          aria-label="Summary"
+          className={`flex min-h-[440px] min-w-0 scroll-my-6 flex-col gap-6 rounded-lg border-2 border-olive p-7 transition-colors duration-300 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] ${
+            summarize.isSuccess ? "bg-petrol" : "bg-surface"
+          }`}
+        >
+          <div aria-live="polite" className="min-h-0 flex-1 space-y-3.5 overflow-y-auto">
+            {summarize.isIdle && (
+              <>
+                <h2 className={HEADING}>The verdict</h2>
+                <p className="text-muted">Your summary will appear here.</p>
+              </>
+            )}
+
+            {summarize.isPending && (
+              <>
+                <span className="block h-9 w-9 animate-spin rounded-full border-4 border-[#22363d] border-t-lime motion-reduce:animate-none" />
+                <h2 className={HEADING}>Reading {countLabel(summarize.variables.texts.length)}…</h2>
+                <p className="text-muted">This can take up to a minute.</p>
+              </>
+            )}
+
+            {summarize.isError && (
+              <>
+                <h2 className={`${HEADING} text-[#ff9c9c]`}>Something went wrong</h2>
+                <p className="break-words">{summarize.error.message}</p>
+              </>
+            )}
+
+            {summarize.isSuccess && (
+              <>
+                <h2 className="text-base font-bold text-lime">
+                  Summary of {countLabel(summarize.data.review_count)}
+                </h2>
+                <p className="text-xl leading-[1.5] font-medium break-words whitespace-pre-line">
+                  {summarize.data.summary}
+                </p>
+              </>
+            )}
+          </div>
+
+          <div className="space-y-3.5">
+            <p className="text-base font-medium">{countLabel(filled.length)} ready</p>
+            <button
+              type="submit"
+              disabled={filled.length === 0 || summarize.isPending}
+              className="min-h-15 w-full rounded-md bg-ice px-6 text-lg font-semibold text-[#0a1d22] transition hover:bg-ice-light focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-white active:scale-[0.98] disabled:scale-100 disabled:cursor-not-allowed disabled:bg-[#22363d] disabled:text-muted"
+            >
+              {summarize.isPending ? "Summarizing…" : "Summarize reviews"}
+            </button>
+          </div>
+        </section>
       </form>
-
-      <section aria-live="polite" className="mt-10">
-        {summarize.isPending && (
-          <div className="flex items-center gap-3 rounded-2xl border-2 border-gold/50 bg-white/60 p-6 text-ink/70">
-            <span className="h-5 w-5 animate-spin rounded-full border-2 border-gold border-t-transparent" />
-            Reading {filled.length} reviews… this can take up to a minute.
-          </div>
-        )}
-
-        {summarize.isError && (
-          <div className="rounded-2xl border-2 border-red-700/60 bg-red-50 p-6 text-red-900">
-            <p className="font-semibold">Something went wrong</p>
-            <p className="mt-1 text-sm">{summarize.error.message}</p>
-          </div>
-        )}
-
-        {summarize.isSuccess && (
-          <article className="rounded-3xl border-2 border-gold bg-white p-8 shadow-md">
-            <p className="text-sm font-semibold tracking-wide text-gold-dark uppercase">
-              Summary of {summarize.data.review_count} review
-              {summarize.data.review_count === 1 ? "" : "s"}
-            </p>
-            <p className="mt-4 font-display text-lg leading-relaxed whitespace-pre-line">
-              {summarize.data.summary}
-            </p>
-          </article>
-        )}
-      </section>
     </main>
   );
 }

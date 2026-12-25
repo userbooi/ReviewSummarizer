@@ -9,9 +9,9 @@ export default function InputField({ index, value, onChange, onRemove }: InputFi
   const id = `review-${index}`;
 
   return (
-    <div className="group rounded-2xl border-2 border-gold bg-white/70 p-4 shadow-sm transition focus-within:shadow-md focus-within:ring-4 focus-within:ring-gold/20">
-      <div className="mb-2 flex items-center justify-between">
-        <label htmlFor={id} className="text-sm font-semibold tracking-wide text-gold-dark uppercase">
+    <div className="rounded-lg border-2 border-olive bg-surface pt-3 pr-3 pb-4 pl-5.5 transition focus-within:border-lime-bright focus-within:ring-3 focus-within:ring-lime/15">
+      <div className="flex min-h-11 items-center justify-between">
+        <label htmlFor={id} className="text-base font-bold">
           Review {index + 1}
         </label>
         {onRemove && (
@@ -19,9 +19,19 @@ export default function InputField({ index, value, onChange, onRemove }: InputFi
             type="button"
             onClick={onRemove}
             aria-label={`Remove review ${index + 1}`}
-            className="rounded-full px-2 text-lg leading-none text-gold-dark/60 transition hover:bg-gold/10 hover:text-gold-dark"
+            className="grid h-11 w-11 place-items-center rounded-md text-muted transition hover:bg-petrol focus-visible:outline-3 focus-visible:outline-white"
           >
-            ×
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="h-4.5 w-4.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.25}
+              strokeLinecap="round"
+            >
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
           </button>
         )}
       </div>
@@ -29,11 +39,11 @@ export default function InputField({ index, value, onChange, onRemove }: InputFi
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        rows={4}
+        rows={3}
         placeholder="Paste or type a customer review…"
-        className="w-full resize-y bg-transparent text-base leading-relaxed outline-none placeholder:text-ink/40"
+        className="block w-full resize-y bg-transparent pr-2.5 leading-[1.55] outline-none placeholder:text-[#8fa6ae]"
       />
-      <p className="mt-1 text-right text-xs text-ink/40">{value.length} characters</p>
+      <p className="pr-2.5 text-right text-sm text-muted tabular-nums">{value.length} characters</p>
     </div>
   );
 }

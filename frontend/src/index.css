@@ -1,14 +1,37 @@
 @import "tailwindcss";
 
 @theme {
-  --color-cream: #fdf6e3;
-  --color-cream-dark: #f6ead0;
-  --color-gold: #b8860b;
-  --color-gold-dark: #8a6508;
-  --color-ink: #3b2f1e;
-  --font-display: "Georgia", "Times New Roman", serif;
+  --color-page: #091216;
+  --color-surface: #101e23;
+  --color-petrol: #0b3b45;
+  --color-lime: #c9f24d;
+  --color-lime-bright: #a9cb46;
+  --color-olive: #76903a;
+  --color-ice: #7cc4d4;
+  --color-ice-light: #9bd6e3;
+  --color-text: #eaf1f2;
+  --color-muted: #a3b8bf;
+  /* the display font is for the Verdikt title only; everything else uses the sans font */
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Dela Gothic One", system-ui, sans-serif;
+
+  /* a light sweep across the add button, then a pause before the next one */
+  --animate-shine: shine 2s ease-in-out infinite;
+  @keyframes shine {
+    0% { transform: translateX(-150%) skewX(-20deg); }
+    45%, 100% { transform: translateX(250%) skewX(-20deg); }
+  }
+
+  /* title artwork: light travelling along the strands, and the slow ring around the seal */
+  --animate-pulse-along: pulse-along 4s linear infinite;
+  @keyframes pulse-along {
+    from { stroke-dashoffset: 16; }
+    to { stroke-dashoffset: -460; }
+  }
+  --animate-orbit: spin 40s linear infinite;
 }
 
 body {
-  @apply bg-cream text-ink antialiased;
+  color-scheme: dark;
+  @apply bg-page font-sans text-base text-text antialiased;
 }
