@@ -1,7 +1,13 @@
+from typing import Annotated
+
 from pydantic import BaseModel, ConfigDict, Field
 
+# one review: not empty, and capped so a public endpoint can't be sent huge texts
+# (the model only reads the first 4,096 tokens of all reviews combined anyway)
+Review = Annotated[str, Field(min_length=1, max_length=5000)]
+
 class SummarizeCreate(BaseModel):
-    texts: list[str] = Field(min_length=1, description="list of reviews sent by client")
+    texts: list[Review] = Field(min_length=1, max_length=45, description="list of reviews sent by client")
     business_name: str = Field(description="name of the business for which the reviews are being summarized")
 
     model_config = ConfigDict(

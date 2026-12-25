@@ -1,3 +1,6 @@
+// the backend rejects longer reviews (see backend/app/schemas.py)
+const MAX_REVIEW_LENGTH = 5000;
+
 interface InputFieldProps {
   index: number;
   value: string;
@@ -40,10 +43,13 @@ export default function InputField({ index, value, onChange, onRemove }: InputFi
         value={value}
         onChange={(e) => onChange(e.target.value)}
         rows={3}
+        maxLength={MAX_REVIEW_LENGTH}
         placeholder="Paste or type a customer review…"
         className="block w-full resize-y bg-transparent pr-2.5 leading-[1.55] outline-none placeholder:text-[#8fa6ae]"
       />
-      <p className="pr-2.5 text-right text-sm text-muted tabular-nums">{value.length} characters</p>
+      <p className="pr-2.5 text-right text-sm text-muted tabular-nums">
+        {value.length} / {MAX_REVIEW_LENGTH.toLocaleString()} characters
+      </p>
     </div>
   );
 }

@@ -6,6 +6,9 @@ import AddButton from "../components/AddButton";
 import InputField from "../components/InputField";
 import VerdictArt from "../components/VerdictArt";
 
+// the backend accepts at most this many reviews per request (see backend/app/schemas.py)
+const MAX_REVIEWS = 45;
+
 // the model ignores business_name, so any name works
 const BUSINESS_NAMES = [
   "The Golden Porcelain",
@@ -96,7 +99,13 @@ export default function MainPage() {
             />
           ))}
 
-          <AddButton onClick={() => setReviews((rs) => [...rs, newReview()])} />
+          <AddButton
+            onClick={() => setReviews((rs) => [...rs, newReview()])}
+            disabled={reviews.length >= MAX_REVIEWS}
+          />
+          {reviews.length >= MAX_REVIEWS && (
+            <p className="text-center text-sm text-muted">That's the maximum of {MAX_REVIEWS} reviews.</p>
+          )}
         </section>
 
         {/* stays in view beside a long list of reviews; a long summary scrolls inside it */}

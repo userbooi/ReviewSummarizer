@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     app_name: str = "Review Summarizer"
     frontend_url: str = "http://localhost:5173"
     # a local model folder (Path) or a Hugging Face Hub repo id such as "user/verdikt-primera" (str)
-    summarizer_path: Path | str = PROJECT_DIR / "models" / "trained1"
+    summarizer_path: Path | str = "userboiboi/verdikt-primera"
 
     @field_validator("summarizer_path", mode="before")
     @classmethod

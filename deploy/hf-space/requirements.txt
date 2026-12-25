@@ -1,0 +1,5 @@
+# ZeroGPU needs PyTorch with CUDA support, at a version it lists as supported (2.8-2.13)
+torch==2.13.0
+transformers==5.27.1
+pydantic-settings
+spaces

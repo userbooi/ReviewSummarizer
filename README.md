@@ -5,11 +5,11 @@ Verdikt turns a pile of customer reviews into one short summary: an overall verd
 > **Example output**
 > A few diners are won over by fast turnaround and accurate orders, but most are put off by dismissive handling of complaints and hygiene lapses. On the plus side: frequent praise for fast turnaround on orders that arrive right. On the downside: reports of dismissive handling of mistakes; hygiene lapses in the kitchen; reports of staff unfamiliar with the menu; and repeated mentions of questionable freshness.
 
-The summarizer is [PRIMERA](https://huggingface.co/allenai/PRIMERA-multinews), a Longformer encoder-decoder model built for summarizing many documents at once. It was fine-tuned in two stages on Amazon product reviews (AmaSum) and synthetic restaurant and product reviews. A FastAPI backend serves the model, and a React frontend lets you paste reviews and read the result.
+The summarizer is [PRIMERA](https://huggingface.co/allenai/PRIMERA-multinews), a Longformer encoder-decoder model built for summarizing many documents at once. It was fine-tuned in two stages on Amazon product reviews (AmaSum) and synthetic restaurant and product reviews, and the trained model is public on the Hugging Face Hub as [userboiboi/verdikt-primera](https://huggingface.co/userboiboi/verdikt-primera). A FastAPI backend serves the model, and a React frontend lets you paste reviews and read the result.
 
 ```
 React + Tailwind frontend  ──POST /api/v1/summarize──▶  FastAPI backend  ──▶  fine-tuned PRIMERA
-      (frontend/)                                          (backend/)          (models/)
+      (frontend/)                                          (backend/)       (Hugging Face Hub)
 ```
 
 ## Project layout
@@ -18,14 +18,15 @@ React + Tailwind frontend  ──POST /api/v1/summarize──▶  FastAPI backen
 |---|---|
 | `frontend/` | React 19 + TypeScript + Tailwind CSS v4 app (Vite), using TanStack Query for the API call. |
 | `backend/` | FastAPI app: settings, the `/summarize` route, the model wrapper and pytest tests. |
+| `deploy/hf-space/` | The Gradio app, settings and dependencies for hosting the model on a Hugging Face ZeroGPU Space. |
 | `src/` | Data building and training: AmaSum preprocessing, the synthetic data generator, dataset packing and the training loop. |
 | `test/` | Scripts that score a trained model on a test split and print sample outputs. |
 | `KAGGLE.md` | Step-by-step guide for training on a Kaggle GPU notebook. |
-| `datasets/`, `models/`, `checkpoints/` | Data and model weights. These aren't in the repository because of their size; build the data and train a model as described below. |
+| `datasets/`, `models/`, `checkpoints/` | Data, model weights and training checkpoints. These aren't in the repository because of their size. The trained model is on the Hugging Face Hub, and the data can be rebuilt as described below. |
 
 ## Running the app
 
-You need Python 3.13, Node.js and a trained model folder in `models/`. The model weights aren't in the repository, so train one first (see [Training](#training)).
+You need Python 3.13 and Node.js. You don't need to train anything: by default the backend downloads the trained model, [userboiboi/verdikt-primera](https://huggingface.co/userboiboi/verdikt-primera), from the Hugging Face Hub on its first start (about 1.8 GB) and caches it.
 
 ### Backend
 
@@ -36,11 +37,11 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Create `backend/.env`:
+Optionally, create `backend/.env` to change the defaults:
 
 ```
-SUMMARIZER_PATH=models/stage2/epoch_1       # a local model folder (relative to the project root, or absolute), or a Hub repo id such as user/verdikt-primera
-FRONTEND_URL=http://localhost:5173          # the origin allowed by CORS
+SUMMARIZER_PATH=userboiboi/verdikt-primera  # default; or a local model folder, relative to the project root or absolute
+FRONTEND_URL=http://localhost:5173          # default; the origin allowed by CORS
 ```
 
 Start the development server from the `backend` folder:
@@ -90,9 +91,34 @@ Response:
 }
 ```
 
-`texts` needs at least one review. The model doesn't use `business_name`; it's only echoed back. Reviews are joined with PRIMERA's `<doc-sep>` token and truncated to 4,096 tokens in total, which is about 30–60 typical reviews. On a CPU a summary takes roughly 20–60 seconds.
+`texts` needs 1 to 45 reviews, each at most 5,000 characters; other requests get a 422 error. The model doesn't use `business_name`; it's only echoed back. Reviews are joined with PRIMERA's `<doc-sep>` token and truncated to 4,096 tokens in total, which is about 30–60 typical reviews. On a CPU a summary takes roughly 20–60 seconds.
 
 `GET /health` returns `{"status": "ok"}`.
+
+## Deployment
+
+The frontend and the model are hosted separately: the frontend on Vercel, and the model on a free Hugging Face Space with **ZeroGPU** hardware.
+
+**Model: Hugging Face ZeroGPU Space.** Free accounts can host up to 2 ZeroGPU Spaces (the account needs a verified email and to be over 30 days old). ZeroGPU only runs Gradio apps, and attaches a GPU only while a function marked `@spaces.GPU` runs. So in production the frontend doesn't call the FastAPI backend: `deploy/hf-space/server.py` exposes the summarizer as one Gradio endpoint, `/summarize`, reusing the backend's settings, request limits and `Summarizer` from `backend/app`. The frontend calls it with Gradio's JS client. That folder also holds the Space's settings (`README.md`) and dependencies (`requirements.txt`, with CUDA PyTorch).
+
+1. Create a Space with the **Gradio** SDK and **ZeroGPU** hardware.
+2. Upload the Space files, then the backend's `app` package next to them:
+   ```bash
+   hf upload <user>/<space-name> deploy/hf-space . --repo-type space
+   hf upload <user>/<space-name> backend/app app --repo-type space --exclude "**/__pycache__/*"
+   ```
+   Repeat the second command whenever the backend code changes.
+
+The Space downloads the model when it starts. Each summary uses a few seconds of GPU time, and Hugging Face gives every visitor a daily GPU allowance (2 minutes without logging in, 5 with a free account). A Space sleeps after a period without visits, and the first request afterwards waits while it starts and loads the model.
+
+**Frontend: Vercel.** Import the GitHub repository into Vercel and set:
+
+- **Root Directory:** `frontend`. Vercel detects Vite and uses `npm run build`.
+- **Environment variable:** `VITE_SPACE_ID` = `<user>/<space-name>`. When it's set, the frontend calls the Space; without it, it calls the FastAPI backend at `VITE_API_URL`, as in local development. Vite builds these values into the page, so redeploy after changing them.
+
+`frontend/vercel.json` sends every path to `index.html`, so client-side routes still load when the page is refreshed.
+
+**Other hosts.** The FastAPI backend also runs on any host with about 3 GB of memory: `backend/Dockerfile` builds an image with CPU-only PyTorch and the model included, serving on port 7860. Point the frontend's `VITE_API_URL` at it and set the backend's `FRONTEND_URL` to the frontend's address for CORS.
 
 ## Data
 
@@ -184,3 +210,5 @@ pytest -m slow      # also loads the real model and generates a summary
 
 - [PRIMERA](https://arxiv.org/abs/2110.08499) by Xiao et al., 2022, via Hugging Face Transformers.
 - [AmaSum](https://arxiv.org/abs/2105.11908) by Bražinskas et al., 2021.
+
+This project is licensed under the Apache License 2.0. The model is fine-tuned from PRIMERA (Apache-2.0) and trained in part on AmaSum (MIT).

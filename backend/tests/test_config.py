@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 import app.config as config
-from app.config import PROJECT_DIR, Settings
+from app.config import Settings
 
 
 @pytest.fixture(autouse=True)
@@ -26,8 +26,8 @@ def make_settings(**kwargs):
     return Settings(_env_file=None, **kwargs)
 
 
-def test_default_summarizer_path():
-    assert make_settings().summarizer_path == PROJECT_DIR / "models" / "trained1"
+def test_default_summarizer_path_is_the_hub_model():
+    assert make_settings().summarizer_path == "userboiboi/verdikt-primera"
 
 
 def test_relative_path_resolves_from_project_root(monkeypatch, project):

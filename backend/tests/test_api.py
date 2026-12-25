@@ -70,3 +70,24 @@ def test_cors_allows_frontend(client):
 def test_cors_blocks_other_origins(client):
     r = client.options(URL, headers={"Origin": "http://evil.example", "Access-Control-Request-Method": "POST"})
     assert "access-control-allow-origin" not in r.headers
+
+
+def test_45_reviews_allowed(client):
+    r = client.post(URL, json={"texts": ["Fine."] * 45, "business_name": "Cafe"})
+    assert r.status_code == 200
+
+
+def test_too_many_reviews_rejected(client, fake_summarizer):
+    r = client.post(URL, json={"texts": ["Fine."] * 46, "business_name": "Cafe"})
+    assert r.status_code == 422
+    assert fake_summarizer.calls == []
+
+
+def test_overlong_review_rejected(client):
+    r = client.post(URL, json={"texts": ["a" * 5001], "business_name": "Cafe"})
+    assert r.status_code == 422
+
+
+def test_empty_review_rejected(client):
+    r = client.post(URL, json={"texts": ["Good.", ""], "business_name": "Cafe"})
+    assert r.status_code == 422

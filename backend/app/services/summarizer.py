@@ -6,14 +6,16 @@ from pathlib import Path
 
 class Summarizer:
 
-    def __init__(self, summarizer_path: Path | str):
+    def __init__(self, summarizer_path: Path | str, device: str = "cpu"):
         # a local model folder or a Hugging Face Hub repo id; from_pretrained accepts both
         self.checkpoint = summarizer_path
+        # "cpu" for the API server; the ZeroGPU Space passes "cuda"
+        self.device = device
     
         self.tokenizer = AutoTokenizer.from_pretrained(self.checkpoint)
         self.doc_sep_id = self.tokenizer.convert_tokens_to_ids("<doc-sep>")
     
-        self.model = AutoModelForSeq2SeqLM.from_pretrained(self.checkpoint)
+        self.model = AutoModelForSeq2SeqLM.from_pretrained(self.checkpoint).to(self.device)
         self.model.eval()
 
     def preprocessing(self, texts: list[str]) -> dict:
@@ -30,7 +32,7 @@ class Summarizer:
 
     def summarize(self, texts: list[str]) -> str:
 
-        model_inputs = self.preprocessing(texts)
+        model_inputs = self.preprocessing(texts).to(self.device)
 
         with torch.no_grad():
             summary_ids = self.model.generate(
