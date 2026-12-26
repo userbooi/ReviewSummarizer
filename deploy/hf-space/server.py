@@ -23,7 +23,7 @@ device = "cuda" if on_zero_gpu or torch.cuda.is_available() else "cpu"
 summarizer = Summarizer(get_settings().summarizer_path, device=device)
 
 
-@spaces.GPU(duration=30)  # a summary takes a few seconds on the GPU; shorter durations queue sooner
+@spaces.GPU(duration=15)  # a summary takes a few seconds on the GPU; a shorter limit uses less of each visitor's allowance and queues sooner
 def generate(texts: list[str]) -> str:
     return summarizer.summarize(texts)
 
